@@ -36,7 +36,6 @@ button:hover { background: #c2ea9c; }
 .secondary, .remove { background: transparent; color: #dce8df; border-color: #71877b; }
 .secondary:hover, .remove:hover { background: #344640; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
-.print-only { display: none; }
 .remove { font-size: .8rem; padding: .45rem .65rem; }
 .preview { min-height: 4rem; color: #c8d8ca; font-size: .9rem; margin: 1rem 0; }
 .roster-heading { display: flex; justify-content: space-between; gap: 1rem; align-items: start; }
@@ -48,6 +47,7 @@ button:hover { background: #c2ea9c; }
 .total strong { color: #a9d581; font-size: 1.4rem; }
 .warning { color: #ffd58a; }
 .roster { list-style: none; margin: 0; padding: 0; }
+.roster li > div { flex: 1; min-width: 0; }
 .roster li { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: 1rem 0; border-bottom: 1px solid #42564b; overflow-wrap: anywhere; }
 .roster p { color: #b6c4bd; font-size: .85rem; margin: .25rem 0 0; }
 .empty { color: #a9b9b0; padding: 1rem 0; }
@@ -57,6 +57,7 @@ button:hover { background: #c2ea9c; }
 .card p, .feature p { color: #c1cec6; font-size: .95rem; margin-bottom: 0; }
 .card p + p { margin-top: .75rem; }
 .number { display: block; color: #a9d581; font-weight: 800; margin-bottom: 1rem; }
+.card ul { color: #c1cec6; font-size: .9rem; margin: .75rem 0 0; padding-left: 1.2rem; }
 .callout { border-left: 3px solid #a9d581; color: #c1cec6; margin-top: 1.5rem; padding: .5rem 1rem; }
 .split { grid-template-columns: 1fr 1fr; gap: 2rem; }
 .feature { margin-bottom: 1rem; }
@@ -78,12 +79,7 @@ footer span { color: #a9d581; }
 }
 @media print {
   :root { color-scheme: light; color: #000; background: #fff; }
-  .hero, footer, #rules, #missions, #builder > .section-heading, #builder > .note,
-  .builder-grid > .panel:first-child, .roster-heading, .army-controls, button { display: none; }
+  .hero, footer, #builder, #rules, #missions, #army-view > .section-heading { display: none; }
   .wrap { width: 100%; }
-  #builder { padding: 0; border: 0; }
-  .builder-grid { display: block; }
-  .panel { padding: 0; border: 0; background: #fff; }
-  .print-only { display: block; }
-  .total strong, .roster p, .empty, .warning { color: #000; }
+  #army-view { padding: 0; border: 0; }
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { units, profileFor, modelsFor, pointsFor, totalPoints, describeProfile, readSavedArmy, readSavedArmies, formatArmy } from '../army.js';
+import { units, profileFor, modelsFor, pointsFor, totalPoints, describeProfile, readSavedArmy, readSavedArmies, formatArmy, armySheet } from '../army.js';
 
 test('every base unit offers three complete upgrade profiles', () => {
   assert.deepEqual(Object.keys(units), ['infantry', 'vehicle', 'character']);
@@ -8,12 +8,13 @@ test('every base unit offers three complete upgrade profiles', () => {
     assert.equal(unit.tiers.length, 3);
     unit.tiers.forEach((profile, tier) => {
       assert.equal(profileFor({ type, tier }), profile);
-      for (const stat of ['models', 'move', 'attacks', 'hit', 'save', 'wounds', 'points']) {
+      for (const stat of ['models', 'move', 'attacks', 'hit', 'toughness', 'save', 'wounds', 'points']) {
         assert.ok(Number.isInteger(profile[stat]) && profile[stat] > 0);
       }
       assert.ok(profile.hit <= 6 && profile.save <= 6);
       for (const attack of [profile.ranged, profile.melee]) {
-        for (const stat of ['range', 'attacks', 'damage']) assert.ok(Number.isInteger(attack[stat]) && attack[stat] > 0);
+        for (const stat of ['range', 'attacks', 'strength', 'damage']) assert.ok(Number.isInteger(attack[stat]) && attack[stat] > 0);
+        assert.ok(Number.isInteger(attack.ap) && attack.ap <= 0);
       }
       if (tier) assert.ok(profile.points > unit.tiers[tier - 1].points);
     });
@@ -54,15 +55,29 @@ test('migrates the old roster and restores independent saved armies', () => {
   assert.equal(readSavedArmies('{', JSON.stringify(legacy)).armies[0].roster[0].name, 'Guard');
 });
 
-test('exports a readable roster with costs and both attack profiles', () => {
-  const text = formatArmy({
+test('exports a standalone HTML army sheet with icons, costs and both attack profiles', () => {
+  const html = formatArmy({
     name: 'First army', limit: 500,
-    roster: [{ type: 'infantry', tier: 0, name: 'Guard', models: 3 }]
+    roster: [{ type: 'infantry', tier: 2, name: 'Guard', models: 3 }]
   });
-  assert.match(text, /^First army\nPoints: 30 \/ 500/m);
-  assert.match(text, /Guard — Infantry squad \/ Guardsmen · 30 pts/);
-  assert.match(text, /3 models.*Ranged 24", 1 attacks, 1 damage · Melee 1", 1 attacks, 1 damage/);
+  assert.match(html, /^<!doctype html>/);
+  assert.match(html, /<style>[\s\S]*\.unit-card/);
+  assert.match(html, /<svg class="unit-icon"/);
+  assert.match(html, /Points: <strong>90 \/ 500<\/strong>/);
+  assert.match(html, /<h4>Guard<\/h4><p>Infantry squad \/ Terminators/);
+  assert.match(html, /Ranged<\/th><td>24"<\/td><td>2<\/td><td>3\+<\/td><td>4<\/td><td>-1<\/td><td>1<\/td>/);
+  assert.match(html, /Melee<\/th>.*<td>8<\/td><td>-2<\/td><td class="multi">2<\/td>/);
   assert.match(formatArmy({ name: 'Empty', limit: 500, roster: [] }), /No units\./);
+});
+
+test('escapes user-entered names and flags armies over the limit', () => {
+  const army = { name: '<script>"&', limit: 10, roster: [{ type: 'character', tier: 0, name: "<img src=x onerror='a'>" }] };
+  for (const html of [armySheet(army), formatArmy(army)]) {
+    assert.doesNotMatch(html, /<script|<img/);
+    assert.match(html, /&lt;script&gt;&quot;&amp;/);
+    assert.match(html, /&lt;img src=x onerror=&#39;a&#39;&gt;/);
+    assert.match(html, /Over the points limit/);
+  }
 });
 
 test('calculates whole-unit costs including duplicate units and upgrades', () => {
@@ -76,7 +91,7 @@ test('calculates whole-unit costs including duplicate units and upgrades', () =>
   assert.equal(totalPoints(roster), 470);
   assert.equal(totalPoints([]), 0);
   assert.match(describeProfile(profileFor(roster[0])), /^5 models · Move 6"/);
-  assert.match(describeProfile(profileFor(roster[2])), /^1 model ·/);
+  assert.match(describeProfile(profileFor(roster[2])), /^1 model ·.*Toughness 8.*Strength 8, AP -2, 3 damage/);
 });
 
 test('rejects invalid saved units and falls back safely for damaged storage', () => {
