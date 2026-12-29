@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { units, profileFor, totalPoints, describeProfile, readSavedArmy } from '../army.js';
+import { units, profileFor, modelsFor, pointsFor, totalPoints, describeProfile, readSavedArmy, readSavedArmies, formatArmy } from '../army.js';
 
 test('every base unit offers three complete upgrade profiles', () => {
   assert.deepEqual(Object.keys(units), ['infantry', 'vehicle', 'character']);
@@ -12,9 +12,57 @@ test('every base unit offers three complete upgrade profiles', () => {
         assert.ok(Number.isInteger(profile[stat]) && profile[stat] > 0);
       }
       assert.ok(profile.hit <= 6 && profile.save <= 6);
+      for (const attack of [profile.ranged, profile.melee]) {
+        for (const stat of ['range', 'attacks', 'damage']) assert.ok(Number.isInteger(attack[stat]) && attack[stat] > 0);
+      }
       if (tier) assert.ok(profile.points > unit.tiers[tier - 1].points);
     });
   }
+});
+
+test('scales infantry costs for valid squad sizes and rejects invalid sizes', () => {
+  for (const [models, points] of [[3, 30], [5, 50], [20, 200]]) {
+    const entry = { type: 'infantry', tier: 0, name: '', models };
+    assert.equal(modelsFor(entry), models);
+    assert.equal(pointsFor(entry), points);
+    assert.match(describeProfile(profileFor(entry), models), new RegExp(`^${models} models`));
+  }
+  for (const models of [0, 2, 21, 3.5, '5', null]) {
+    const entry = { type: 'infantry', tier: 0, name: '', models };
+    assert.equal(modelsFor(entry), null);
+    assert.equal(readSavedArmy(JSON.stringify({ roster: [entry] })).roster.length, 0);
+  }
+  assert.equal(modelsFor({ type: 'vehicle', tier: 0, models: 3 }), null);
+  assert.equal(modelsFor({ type: 'infantry', tier: 0 }), 5);
+});
+
+test('migrates the old roster and restores independent saved armies', () => {
+  const legacy = { roster: [{ type: 'infantry', tier: 0, name: 'Guard' }], limit: 750 };
+  assert.deepEqual(readSavedArmies(null, JSON.stringify(legacy)), {
+    armies: [{ name: 'My army', ...legacy }], active: 0
+  });
+  const state = {
+    armies: [
+      { name: 'First', ...legacy },
+      { name: 'Second', roster: [{ type: 'infantry', tier: 1, name: '', models: 3 }], limit: 300 }
+    ],
+    active: 1
+  };
+  assert.deepEqual(readSavedArmies(JSON.stringify(state)), state);
+  state.active = 10;
+  assert.equal(readSavedArmies(JSON.stringify(state)).active, 0);
+  assert.equal(readSavedArmies('{', JSON.stringify(legacy)).armies[0].roster[0].name, 'Guard');
+});
+
+test('exports a readable roster with costs and both attack profiles', () => {
+  const text = formatArmy({
+    name: 'First army', limit: 500,
+    roster: [{ type: 'infantry', tier: 0, name: 'Guard', models: 3 }]
+  });
+  assert.match(text, /^First army\nPoints: 30 \/ 500/m);
+  assert.match(text, /Guard — Infantry squad \/ Guardsmen · 30 pts/);
+  assert.match(text, /3 models.*Ranged 24", 1 attacks, 1 damage · Melee 1", 1 attacks, 1 damage/);
+  assert.match(formatArmy({ name: 'Empty', limit: 500, roster: [] }), /No units\./);
 });
 
 test('calculates whole-unit costs including duplicate units and upgrades', () => {

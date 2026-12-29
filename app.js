@@ -1,22 +1,26 @@
-import { units, profileFor, totalPoints, describeProfile, readSavedArmy } from './army.js';
+import { units, profileFor, modelsFor, pointsFor, totalPoints, describeProfile, readSavedArmies, formatArmy } from './army.js';
 
 const type = document.querySelector('#unit-type');
 const tier = document.querySelector('#unit-tier');
+const models = document.querySelector('#unit-models');
 const name = document.querySelector('#unit-name');
 const limit = document.querySelector('#points-limit');
 const rosterList = document.querySelector('#roster');
 const empty = document.querySelector('#empty-roster');
 const warning = document.querySelector('#limit-warning');
-const storageKey = 'core-command-army';
+const storageWarning = document.querySelector('#storage-warning');
+const armySelect = document.querySelector('#army-select');
+const armyName = document.querySelector('#army-name');
+const storageKey = 'core-command-armies';
 
-let saved;
+let state;
 try {
-  saved = readSavedArmy(localStorage.getItem(storageKey));
+  state = readSavedArmies(localStorage.getItem(storageKey), localStorage.getItem('core-command-army'));
 } catch {
-  saved = readSavedArmy(null);
+  state = readSavedArmies(null, null);
 }
-let roster = saved.roster;
-limit.value = saved.limit;
+
+const currentArmy = () => state.armies[state.active];
 
 for (const [key, unit] of Object.entries(units)) {
   type.add(new Option(unit.name, key));
@@ -26,23 +30,41 @@ function updateTiers() {
   tier.replaceChildren(...units[type.value].tiers.map((profile, index) =>
     new Option(`${profile.name} — ${profile.points} pts`, index)
   ));
+  models.hidden = type.value !== 'infantry';
+  models.disabled = models.hidden;
+  document.querySelector('#models-label').hidden = models.hidden;
   updatePreview();
 }
 
+function selectedEntry() {
+  const entry = { type: type.value, tier: Number(tier.value) };
+  if (entry.type === 'infantry') entry.models = Number(models.value);
+  return entry;
+}
+
 function updatePreview() {
-  const profile = profileFor({ type: type.value, tier: Number(tier.value) });
-  document.querySelector('#unit-preview').textContent = `${describeProfile(profile)} · ${profile.points} pts`;
+  const entry = selectedEntry();
+  const profile = profileFor(entry);
+  const count = modelsFor(entry);
+  document.querySelector('#unit-preview').textContent = count === null
+    ? 'Choose a squad size from 3 to 20 models.'
+    : `${describeProfile(profile, count)} · ${pointsFor(entry)} pts`;
 }
 
 function render() {
-  const points = totalPoints(roster);
+  const army = currentArmy();
+  const points = totalPoints(army.roster);
   const pointsLimit = Number(limit.value);
   const validLimit = Number.isInteger(pointsLimit) && pointsLimit >= 1 && pointsLimit <= 10000;
+  if (validLimit) army.limit = pointsLimit;
   document.querySelector('#points-total').textContent = `${points} / ${validLimit ? pointsLimit : '—'}`;
+  document.querySelector('#print-army-name').textContent = army.name;
   warning.hidden = !validLimit || points <= pointsLimit;
-  empty.hidden = roster.length > 0;
+  empty.hidden = army.roster.length > 0;
+  armySelect.replaceChildren(...state.armies.map((saved, index) => new Option(saved.name, index)));
+  armySelect.value = String(state.active);
   rosterList.replaceChildren();
-  roster.forEach((entry, index) => {
+  army.roster.forEach((entry, index) => {
     const profile = profileFor(entry);
     const item = document.createElement('li');
     const details = document.createElement('div');
@@ -51,14 +73,14 @@ function render() {
     const stats = document.createElement('p');
     const remove = document.createElement('button');
     heading.textContent = entry.name || profile.name;
-    description.textContent = `${units[entry.type].name} / ${profile.name} · ${profile.points} pts`;
-    stats.textContent = describeProfile(profile);
+    description.textContent = `${units[entry.type].name} / ${profile.name} · ${pointsFor(entry)} pts`;
+    stats.textContent = describeProfile(profile, modelsFor(entry));
     remove.type = 'button';
     remove.className = 'remove';
     remove.textContent = 'Remove';
     remove.setAttribute('aria-label', `Remove ${entry.name || profile.name}`);
     remove.addEventListener('click', () => {
-      roster.splice(index, 1);
+      army.roster.splice(index, 1);
       render();
     });
     details.append(heading, description, stats);
@@ -66,25 +88,64 @@ function render() {
     rosterList.append(item);
   });
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ roster, limit: validLimit ? pointsLimit : 500 }));
+    localStorage.setItem(storageKey, JSON.stringify(state));
+    storageWarning.hidden = true;
   } catch {
-    // The builder still works when browser storage is unavailable.
+    storageWarning.hidden = false;
   }
+}
+
+function loadArmy() {
+  armyName.value = currentArmy().name;
+  limit.value = currentArmy().limit;
+  render();
 }
 
 type.addEventListener('change', updateTiers);
 tier.addEventListener('change', updatePreview);
+models.addEventListener('input', updatePreview);
 limit.addEventListener('input', render);
+armyName.addEventListener('input', () => {
+  currentArmy().name = armyName.value.trim() || 'Untitled army';
+  render();
+});
+armySelect.addEventListener('change', () => {
+  state.active = Number(armySelect.value);
+  loadArmy();
+});
+document.querySelector('#new-army').addEventListener('click', () => {
+  state.armies.push({ name: 'New army', roster: [], limit: 500 });
+  state.active = state.armies.length - 1;
+  loadArmy();
+});
+document.querySelector('#delete-army').addEventListener('click', () => {
+  if (!confirm(`Delete "${currentArmy().name}"?`)) return;
+  state.armies.splice(state.active, 1);
+  if (!state.armies.length) state.armies.push({ name: 'My army', roster: [], limit: 500 });
+  state.active = Math.min(state.active, state.armies.length - 1);
+  loadArmy();
+});
+document.querySelector('#export-army').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([formatArmy(currentArmy())], { type: 'text/plain;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'core-command-army.txt';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+document.querySelector('#print-army').addEventListener('click', () => window.print());
 document.querySelector('#unit-form').addEventListener('submit', event => {
   event.preventDefault();
-  roster.push({ type: type.value, tier: Number(tier.value), name: name.value.trim() });
+  const entry = selectedEntry();
+  if (modelsFor(entry) === null) return;
+  currentArmy().roster.push({ ...entry, name: name.value.trim() });
   name.value = '';
   render();
 });
 document.querySelector('#clear-roster').addEventListener('click', () => {
-  roster = [];
+  currentArmy().roster = [];
   render();
 });
 
 updateTiers();
-render();
+loadArmy();
