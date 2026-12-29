@@ -2,6 +2,8 @@
 
 A miniature-agnostic army builder and a simple D6 tabletop wargame. Build a force from infantry, vehicles and characters, choose an activation style, and play a mission on one of two battlefield layouts. Army lists are saved in the current browser on the current device.
 
+Use **New army** and the saved-armies menu to manage multiple lists; changes save automatically. Existing single-army saves are carried forward. Export a readable text file to share or archive a list, or use **Print** for a print-friendly roster. Browser data can be cleared, so export lists you want to keep. Infantry squads can contain 3–20 models, with points scaled from the five-model tier price.
+
 ## Run locally
 
 Serve the repository as static files, for example:

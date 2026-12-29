@@ -36,6 +36,8 @@
             <select id="unit-type"></select>
             <label for="unit-tier">Upgrade</label>
             <select id="unit-tier"></select>
+            <label for="unit-models" id="models-label">Squad size</label>
+            <input id="unit-models" type="number" min="3" max="20" step="1" value="5">
             <label for="unit-name">Unit name <span class="muted">(optional)</span></label>
             <input id="unit-name" maxlength="60" placeholder="e.g. 1st Star Guard">
             <div id="unit-preview" class="preview" aria-live="polite"></div>
@@ -47,6 +49,20 @@
             <div><h3>Your army</h3><p class="muted">Saved in this browser on this device.</p></div>
             <div class="limit"><label for="points-limit">Points limit</label><input id="points-limit" type="number" min="1" max="10000" step="1" value="500"></div>
           </div>
+          <div class="army-controls">
+            <label for="army-select">Saved armies</label>
+            <select id="army-select"></select>
+            <label for="army-name">Army name</label>
+            <input id="army-name" maxlength="60" placeholder="Untitled army">
+            <div class="actions">
+              <button id="new-army" type="button" class="secondary">New army</button>
+              <button id="delete-army" type="button" class="secondary">Delete army</button>
+              <button id="export-army" type="button" class="secondary">Export text</button>
+              <button id="print-army" type="button" class="secondary">Print</button>
+            </div>
+            <p id="storage-warning" class="warning" hidden>Browser storage is unavailable. Export your army before leaving this page.</p>
+          </div>
+          <h4 id="print-army-name" class="print-only"></h4>
           <div class="total"><span>Total points</span><strong id="points-total">0 / 500</strong></div>
           <p id="limit-warning" class="warning" hidden>Over the points limit. Remove or change units before playing.</p>
           <ul id="roster" class="roster"></ul>
@@ -54,7 +70,7 @@
           <button id="clear-roster" type="button" class="secondary">Clear army</button>
         </div>
       </div>
-      <p class="note">Profiles show models, Move (inches), Attacks per model, Hit target, Save target and Wounds per model. The listed points are for the whole unit.</p>
+      <p class="note">Infantry squads contain 3–20 models; their cost scales per model from the five-model tier price. Vehicles and characters are single models. Attacks and wounds are per model; ranges and Move are in inches.</p>
     </section>
 
     <section id="rules" aria-labelledby="rules-title">
@@ -65,11 +81,12 @@
       <div class="cards">
         <article class="card"><span class="number">01</span><h3>Set up</h3><p>Each player builds an army up to the agreed points limit. Choose a battlefield and mission below. Roll off: the higher roll chooses a deployment zone and deploys their whole army first; the other player deploys second and takes the first activation. Re-roll ties.</p></article>
         <article class="card"><span class="number">02</span><h3>Choose activation</h3><p><strong>Alternating:</strong> Players take turns activating one unactivated unit. If one player runs out, the other activates their remaining units.</p><p><strong>Side by side:</strong> The first player activates all their units, then the other player activates all theirs. Alternate the first player each round in either mode.</p></article>
-        <article class="card"><span class="number">03</span><h3>Activate a unit</h3><p>Each unit activates once per round. Move each model up to its Move in inches, keeping every model within 2&quot; of another model in its unit. Then either shoot one visible enemy unit within 24&quot; or fight one enemy unit within 1&quot;. Each model must be in range to attack. Units may move into or out of contact freely.</p></article>
-        <article class="card"><span class="number">04</span><h3>Attack &amp; defend</h3><p>Roll one D6 per attacking model's Attacks. Each roll at or above its Hit score is a hit. For each hit, the defender rolls a D6: a roll at or above their Save prevents it; otherwise it deals one wound. A natural 1 always fails and a natural 6 always succeeds.</p></article>
-        <article class="card"><span class="number">05</span><h3>Take casualties</h3><p>Apply wounds to one model in the target unit at a time; remove it when it has taken its Wounds. Keep any wounds on a surviving model for later attacks. The defender chooses which model takes wounds and is removed.</p></article>
+        <article class="card"><span class="number">03</span><h3>Activate a unit</h3><p>Each unit activates once per round. Move each model up to its Move in inches, keeping every model within 2&quot; of another model in its unit (a lone model is coherent). Models cannot overlap. Then shoot or fight one enemy unit, or do neither. Units may move into or out of melee freely.</p></article>
+        <article class="card"><span class="number">04</span><h3>Attack &amp; defend</h3><p>Use the ranged profile to shoot an enemy unit; each shooting model must see a model in that unit within its ranged profile's range. A unit with any model within 1&quot; of an enemy cannot shoot. For each eligible model roll its profile's Attacks in D6. Each roll at or above its Hit score is a hit. For each hit, the defender rolls a D6: a roll at or above their Save prevents it; otherwise it deals the profile's Damage in wounds. A natural 1 always fails and a natural 6 always succeeds.</p></article>
+        <article class="card"><span class="number">05</span><h3>Take casualties</h3><p>Apply each unsaved hit to one model in the target unit; remove it when it has taken its Wounds. Excess damage from that hit is lost. Keep wounds on a surviving model for later attacks and assign further hits to it first. Otherwise, the defender chooses the model.</p></article>
         <article class="card"><span class="number">06</span><h3>End the battle</h3><p>Play four rounds, then compare mission points. The higher score wins; a tie is a draw. If an army is eliminated, continue scoring with the remaining army until the end of round four.</p></article>
       </div>
+      <div class="callout"><strong>Melee.</strong> To fight, choose an enemy unit with a model within 1&quot;. Only models within their melee range of that unit attack, using their melee profile; visibility is not required. Resolve all attacks and casualties. If the target survives, it immediately fights back against the attacker with eligible models, even if it has already activated; this does not use its activation. Resolve that retaliation once, without further counterattacks. A unit may fight again during its own activation.</div>
       <div class="callout"><strong>Terrain made simple.</strong> Agree which terrain blocks sight before the game. A model can see a target if an unobstructed straight line can be drawn between them. Measure range between the closest parts of the attacking and target models. Terrain does not otherwise affect movement or saves.</div>
     </section>
 
@@ -80,8 +97,21 @@
       </div>
       <div class="split">
         <div><h3>Pick a battlefield</h3>
-          <article class="feature"><h4>Opposing lines</h4><p>Players deploy wholly within 6&quot; of opposite table edges. Place one objective in the centre and one halfway between the centre and each deployment edge.</p></article>
-          <article class="feature"><h4>Corner clash</h4><p>Players deploy wholly within 9&quot; of opposite corners. Place one objective in the centre and one in each of the other two corners, 9&quot; from both adjacent edges.</p></article>
+          <article class="feature"><h4>Opposing lines</h4><p>Players deploy wholly within 6&quot; of opposite table edges. Place one objective in the centre and one halfway between the centre and each deployment edge.</p>
+            <svg class="battlefield" viewBox="0 0 180 180" role="img" aria-label="Opposing lines: deployment zones along top and bottom six-inch edges, objectives on the centre line at 9, 18 and 27 inches from the top.">
+              <rect class="table" x="1" y="1" width="178" height="178"/><path class="zone-a" d="M1 1h178v29H1z"/><path class="zone-b" d="M1 150h178v29H1z"/>
+              <circle class="objective" cx="90" cy="45" r="4"/><circle class="objective" cx="90" cy="90" r="4"/><circle class="objective" cx="90" cy="135" r="4"/>
+              <text x="90" y="19">A · 6&quot;</text><text x="90" y="168">B · 6&quot;</text>
+            </svg>
+          </article>
+          <article class="feature"><h4>Corner clash</h4><p>Players deploy wholly within opposite 9&quot; × 9&quot; corner zones. Place one objective in the centre and one near each of the other two corners, 9&quot; from both adjacent edges.</p>
+            <svg class="battlefield" viewBox="0 0 180 180" role="img" aria-label="Corner clash: deployment zones in the top left and bottom right nine-inch squares; objectives at the centre, nine inches from the top and right edges, and nine inches from the bottom and left edges.">
+              <rect class="table" x="1" y="1" width="178" height="178"/><path class="zone-a" d="M1 1h44v44H1z"/><path class="zone-b" d="M135 135h44v44h-44z"/>
+              <circle class="objective" cx="135" cy="45" r="4"/><circle class="objective" cx="90" cy="90" r="4"/><circle class="objective" cx="45" cy="135" r="4"/>
+              <text x="23" y="25">A</text><text x="157" y="160">B</text>
+            </svg>
+          </article>
+          <p class="muted">Diagrams show a 36&quot; square table. A and B are deployment zones; circles mark objectives.</p>
         </div>
         <div><h3>Pick a mission</h3>
           <article class="feature"><h4>Hold the ground</h4><p>At the end of each round, score 1 point for each objective you control. A player controls an objective if they have more models within 3&quot; of its marker than their opponent. Ties are uncontrolled.</p></article>
