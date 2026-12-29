@@ -1,4 +1,4 @@
-import { units, profileFor, modelsFor, pointsFor, totalPoints, describeProfile, readSavedArmies, formatArmy } from './army.js';
+import { units, profileFor, modelsFor, pointsFor, totalPoints, describeProfile, readSavedArmies, formatArmy, armySheet, sheetStyles, unitIcons } from './army.js';
 
 const type = document.querySelector('#unit-type');
 const tier = document.querySelector('#unit-tier');
@@ -11,7 +11,12 @@ const warning = document.querySelector('#limit-warning');
 const storageWarning = document.querySelector('#storage-warning');
 const armySelect = document.querySelector('#army-select');
 const armyName = document.querySelector('#army-name');
+const sheet = document.querySelector('#army-sheet');
 const storageKey = 'core-command-armies';
+
+const style = document.createElement('style');
+style.textContent = sheetStyles;
+document.head.append(style);
 
 let state;
 try {
@@ -58,23 +63,21 @@ function render() {
   const validLimit = Number.isInteger(pointsLimit) && pointsLimit >= 1 && pointsLimit <= 10000;
   if (validLimit) army.limit = pointsLimit;
   document.querySelector('#points-total').textContent = `${points} / ${validLimit ? pointsLimit : '—'}`;
-  document.querySelector('#print-army-name').textContent = army.name;
   warning.hidden = !validLimit || points <= pointsLimit;
   empty.hidden = army.roster.length > 0;
   armySelect.replaceChildren(...state.armies.map((saved, index) => new Option(saved.name, index)));
   armySelect.value = String(state.active);
   rosterList.replaceChildren();
+  sheet.innerHTML = armySheet(army);
   army.roster.forEach((entry, index) => {
     const profile = profileFor(entry);
     const item = document.createElement('li');
     const details = document.createElement('div');
     const heading = document.createElement('strong');
     const description = document.createElement('p');
-    const stats = document.createElement('p');
     const remove = document.createElement('button');
     heading.textContent = entry.name || profile.name;
     description.textContent = `${units[entry.type].name} / ${profile.name} · ${pointsFor(entry)} pts`;
-    stats.textContent = describeProfile(profile, modelsFor(entry));
     remove.type = 'button';
     remove.className = 'remove';
     remove.textContent = 'Remove';
@@ -83,7 +86,8 @@ function render() {
       army.roster.splice(index, 1);
       render();
     });
-    details.append(heading, description, stats);
+    details.append(heading, description);
+    item.innerHTML = unitIcons[entry.type];
     item.append(details, remove);
     rosterList.append(item);
   });
@@ -126,10 +130,10 @@ document.querySelector('#delete-army').addEventListener('click', () => {
   loadArmy();
 });
 document.querySelector('#export-army').addEventListener('click', () => {
-  const url = URL.createObjectURL(new Blob([formatArmy(currentArmy())], { type: 'text/plain;charset=utf-8' }));
+  const url = URL.createObjectURL(new Blob([formatArmy(currentArmy())], { type: 'text/html;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'core-command-army.txt';
+  link.download = 'core-command-army.html';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });

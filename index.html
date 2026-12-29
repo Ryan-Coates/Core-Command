@@ -16,6 +16,7 @@
       <p class="intro">Bring your own miniatures. Build a force. Pick a mission and play.</p>
       <nav aria-label="Main navigation">
         <a href="#builder">Army builder</a>
+        <a href="#army-view">View army</a>
         <a href="#rules">Core rules</a>
         <a href="#missions">Missions &amp; battlefields</a>
       </nav>
@@ -57,12 +58,11 @@
             <div class="actions">
               <button id="new-army" type="button" class="secondary">New army</button>
               <button id="delete-army" type="button" class="secondary">Delete army</button>
-              <button id="export-army" type="button" class="secondary">Export text</button>
+              <button id="export-army" type="button" class="secondary">Export HTML</button>
               <button id="print-army" type="button" class="secondary">Print</button>
             </div>
             <p id="storage-warning" class="warning" hidden>Browser storage is unavailable. Export your army before leaving this page.</p>
           </div>
-          <h4 id="print-army-name" class="print-only"></h4>
           <div class="total"><span>Total points</span><strong id="points-total">0 / 500</strong></div>
           <p id="limit-warning" class="warning" hidden>Over the points limit. Remove or change units before playing.</p>
           <ul id="roster" class="roster"></ul>
@@ -73,6 +73,14 @@
       <p class="note">Infantry squads contain 3–20 models; their cost scales per model from the five-model tier price. Vehicles and characters are single models. Attacks and wounds are per model; ranges and Move are in inches.</p>
     </section>
 
+    <section id="army-view" aria-labelledby="army-view-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">Army sheet</p><h2 id="army-view-title">View your army</h2></div>
+        <p>Full unit and weapon profiles. Highlighted damage values mark multi-damage weapons.</p>
+      </div>
+      <div id="army-sheet"></div>
+    </section>
+
     <section id="rules" aria-labelledby="rules-title">
       <div class="section-heading">
         <div><p class="eyebrow">02 / Play</p><h2 id="rules-title">Core rules</h2></div>
@@ -81,12 +89,15 @@
       <div class="cards">
         <article class="card"><span class="number">01</span><h3>Set up</h3><p>Each player builds an army up to the agreed points limit. Choose a battlefield and mission below. Roll off: the higher roll chooses a deployment zone and deploys their whole army first; the other player deploys second and takes the first activation. Re-roll ties.</p></article>
         <article class="card"><span class="number">02</span><h3>Choose activation</h3><p><strong>Alternating:</strong> Players take turns activating one unactivated unit. If one player runs out, the other activates their remaining units.</p><p><strong>Side by side:</strong> The first player activates all their units, then the other player activates all theirs. Alternate the first player each round in either mode.</p></article>
-        <article class="card"><span class="number">03</span><h3>Activate a unit</h3><p>Each unit activates once per round. Move each model up to its Move in inches, keeping every model within 2&quot; of another model in its unit (a lone model is coherent). Models cannot overlap. Then shoot or fight one enemy unit, or do neither. Units may move into or out of melee freely.</p></article>
-        <article class="card"><span class="number">04</span><h3>Attack &amp; defend</h3><p>Use the ranged profile to shoot an enemy unit; each shooting model must see a model in that unit within its ranged profile's range. A unit with any model within 1&quot; of an enemy cannot shoot. For each eligible model roll its profile's Attacks in D6. Each roll at or above its Hit score is a hit. For each hit, the defender rolls a D6: a roll at or above their Save prevents it; otherwise it deals the profile's Damage in wounds. A natural 1 always fails and a natural 6 always succeeds.</p></article>
-        <article class="card"><span class="number">05</span><h3>Take casualties</h3><p>Apply each unsaved hit to one model in the target unit; remove it when it has taken its Wounds. Excess damage from that hit is lost. Keep wounds on a surviving model for later attacks and assign further hits to it first. Otherwise, the defender chooses the model.</p></article>
+        <article class="card"><span class="number">03</span><h3>Activate a unit</h3><p>Each unit activates once per round. Move each model up to its Move in inches, keeping every model within 2&quot; of another model in its unit (a lone model is coherent). Models cannot overlap, and a normal move cannot end in base-to-base contact with an enemy. Then shoot, charge or do neither. A unit may use its normal move to leave base contact, but cannot then charge in that activation.</p></article>
+        <article class="card"><span class="number">04</span><h3>Attack &amp; defend</h3><p>To shoot, choose an enemy unit; each shooting model must see a model in that unit within its ranged profile's range. A unit in base contact with an enemy cannot shoot. For each attacking model roll its weapon's Attacks in D6. Each roll at or above its Hit score is a hit. Roll a D6 for each hit, comparing the weapon's Strength (S) with the target's Toughness (T) to wound:</p>
+          <ul><li>S at least double T: 2+</li><li>S higher than T, but less than double: 3+</li><li>S equal to T: 4+</li><li>S lower than T, but more than half: 5+</li><li>S half of T or less: 6+</li></ul>
+          <p>For hit and wound rolls, a natural 1 always fails and a natural 6 always succeeds.</p></article>
+        <article class="card"><span class="number">05</span><h3>Save &amp; take casualties</h3><p>The defender rolls a D6 for each wound. Armour Penetration (AP) worsens their Save: AP -1 turns a 4+ save into a 5+. A natural 1 always fails; a save worse than 6+ cannot be made.</p><p>Each failed save deals the weapon's Damage to one model; remove it when it has lost all its Wounds. Excess damage from that attack is lost. Keep damage on a surviving model and assign further attacks to it first. Otherwise, the defender chooses the model.</p></article>
         <article class="card"><span class="number">06</span><h3>End the battle</h3><p>Play four rounds, then compare mission points. The higher score wins; a tie is a draw. If an army is eliminated, continue scoring with the remaining army until the end of round four.</p></article>
       </div>
-      <div class="callout"><strong>Melee.</strong> To fight, choose an enemy unit with a model within 1&quot;. Only models within their melee range of that unit attack, using their melee profile; visibility is not required. Resolve all attacks and casualties. If the target survives, it immediately fights back against the attacker with eligible models, even if it has already activated; this does not use its activation. Resolve that retaliation once, without further counterattacks. A unit may fight again during its own activation.</div>
+      <div class="callout"><strong>Charge.</strong> After moving, a unit may charge one enemy unit within 12&quot; instead of shooting. Roll 2D6: each charging model may move up to that many inches, staying coherent. At least one model must reach base-to-base contact with the target. If none can, the charge fails and the unit does not make the charge move.</div>
+      <div class="callout"><strong>Assault.</strong> Units can fight only while in base-to-base contact. After a successful charge, or instead of shooting if already in contact, the attacking unit fights first. Its models within melee range of the target attack with their melee profile; visibility is not required. Resolve all attacks and casualties. The attacked unit's surviving models within melee range may then retaliate, even if their unit has already activated; this does not use its activation. There are no further counterattacks.</div>
       <div class="callout"><strong>Terrain made simple.</strong> Agree which terrain blocks sight before the game. A model can see a target if an unobstructed straight line can be drawn between them. Measure range between the closest parts of the attacking and target models. Terrain does not otherwise affect movement or saves.</div>
     </section>
 
