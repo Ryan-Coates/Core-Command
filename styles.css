@@ -1,0 +1,69 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #e8eee9;
+  background: #111a20;
+  line-height: 1.55;
+  scroll-behavior: smooth;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.wrap { width: min(1120px, calc(100% - 2.5rem)); margin: 0 auto; }
+.hero { background: linear-gradient(120deg, #1d3035, #101a20 70%); border-bottom: 1px solid #344640; padding: 4.5rem 0 2rem; }
+.eyebrow { color: #a9d581; font-size: .75rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+h1, h2, h3, h4, p { margin-top: 0; }
+h1 { font-size: clamp(3rem, 9vw, 6rem); letter-spacing: -.06em; line-height: 1; margin-bottom: 1rem; text-transform: uppercase; }
+h1 span { color: #a9d581; }
+h2 { font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -.04em; line-height: 1.1; margin-bottom: 0; }
+h3 { font-size: 1.2rem; margin-bottom: .75rem; }
+h4 { margin-bottom: .4rem; }
+.intro { color: #c0cec7; font-size: 1.15rem; }
+nav { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin-top: 3rem; }
+nav a { color: #e8eee9; font-size: .9rem; font-weight: 700; text-decoration-color: #a9d581; text-underline-offset: .4em; }
+nav a:hover { color: #a9d581; }
+section { padding: 4.5rem 0; border-bottom: 1px solid #344640; scroll-margin-top: 1rem; }
+.section-heading { display: flex; justify-content: space-between; align-items: end; gap: 2rem; margin-bottom: 2rem; }
+.section-heading > p { color: #b6c4bd; max-width: 28rem; margin-bottom: 0; }
+.builder-grid, .split { display: grid; grid-template-columns: 1fr 1.3fr; gap: 1rem; }
+.panel, .card, .feature { background: #1a282b; border: 1px solid #344640; border-radius: .5rem; padding: 1.5rem; }
+label { display: block; font-size: .85rem; font-weight: 700; margin: 1rem 0 .4rem; }
+input, select, button { font: inherit; }
+input, select { width: 100%; color: #e8eee9; background: #101a20; border: 1px solid #53675e; border-radius: .25rem; padding: .7rem; }
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid #c2ea9c; outline-offset: 3px; }
+button { cursor: pointer; border: 1px solid #a9d581; border-radius: .25rem; background: #a9d581; color: #111a20; font-weight: 800; padding: .7rem 1rem; }
+button:hover { background: #c2ea9c; }
+.secondary, .remove { background: transparent; color: #dce8df; border-color: #71877b; }
+.secondary:hover, .remove:hover { background: #344640; }
+.remove { font-size: .8rem; padding: .45rem .65rem; }
+.preview { min-height: 4rem; color: #c8d8ca; font-size: .9rem; margin: 1rem 0; }
+.roster-heading { display: flex; justify-content: space-between; gap: 1rem; align-items: start; }
+.roster-heading h3 { margin-bottom: .15rem; }
+.muted, .note { color: #a9b9b0; font-size: .85rem; }
+.limit { width: 8rem; flex-shrink: 0; }
+.limit label { margin-top: 0; }
+.total { display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; border-bottom: 1px solid #42564b; }
+.total strong { color: #a9d581; font-size: 1.4rem; }
+.warning { color: #ffd58a; }
+.roster { list-style: none; margin: 0; padding: 0; }
+.roster li { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: 1rem 0; border-bottom: 1px solid #42564b; overflow-wrap: anywhere; }
+.roster p { color: #b6c4bd; font-size: .85rem; margin: .25rem 0 0; }
+.empty { color: #a9b9b0; padding: 1rem 0; }
+.roster:not(:empty) + .empty + button { margin-top: 1rem; }
+.note { margin: 1rem 0 0; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.card p, .feature p { color: #c1cec6; font-size: .95rem; margin-bottom: 0; }
+.card p + p { margin-top: .75rem; }
+.number { display: block; color: #a9d581; font-weight: 800; margin-bottom: 1rem; }
+.callout { border-left: 3px solid #a9d581; color: #c1cec6; margin-top: 1.5rem; padding: .5rem 1rem; }
+.split { grid-template-columns: 1fr 1fr; gap: 2rem; }
+.feature { margin-bottom: 1rem; }
+footer { color: #a9b9b0; font-size: .8rem; font-weight: 700; letter-spacing: .05em; padding: 2rem 0; }
+footer span { color: #a9d581; }
+@media (max-width: 720px) {
+  .hero { padding-top: 3rem; }
+  section { padding: 3rem 0; }
+  .section-heading { display: block; }
+  .section-heading > p { margin-top: 1rem; }
+  .builder-grid, .split, .cards { grid-template-columns: 1fr; }
+  .split { gap: 1rem; }
+}

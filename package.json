@@ -1,0 +1,10 @@
+{
+  "name": "core-command",
+  "version": "1.0.0",
+  "description": "A miniature-agnostic army builder and simple d6 rules",
+  "scripts": {
+    "test": "node --test"
+  },
+  "type": "module",
+  "private": true
+}

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111a20">
+  <title>Core Command — build your force</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">A miniature-agnostic tabletop game</p>
+      <h1>Core <span>Command</span></h1>
+      <p class="intro">Bring your own miniatures. Build a force. Pick a mission and play.</p>
+      <nav aria-label="Main navigation">
+        <a href="#builder">Army builder</a>
+        <a href="#rules">Core rules</a>
+        <a href="#missions">Missions &amp; battlefields</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="builder" aria-labelledby="builder-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">01 / Muster</p><h2 id="builder-title">Build your force</h2></div>
+        <p>Choose a base unit and an upgrade. Names and models are yours to imagine.</p>
+      </div>
+      <div class="builder-grid">
+        <div class="panel">
+          <h3>Add a unit</h3>
+          <form id="unit-form">
+            <label for="unit-type">Base unit</label>
+            <select id="unit-type"></select>
+            <label for="unit-tier">Upgrade</label>
+            <select id="unit-tier"></select>
+            <label for="unit-name">Unit name <span class="muted">(optional)</span></label>
+            <input id="unit-name" maxlength="60" placeholder="e.g. 1st Star Guard">
+            <div id="unit-preview" class="preview" aria-live="polite"></div>
+            <button type="submit">Add to army</button>
+          </form>
+        </div>
+        <div class="panel">
+          <div class="roster-heading">
+            <div><h3>Your army</h3><p class="muted">Saved in this browser on this device.</p></div>
+            <div class="limit"><label for="points-limit">Points limit</label><input id="points-limit" type="number" min="1" max="10000" step="1" value="500"></div>
+          </div>
+          <div class="total"><span>Total points</span><strong id="points-total">0 / 500</strong></div>
+          <p id="limit-warning" class="warning" hidden>Over the points limit. Remove or change units before playing.</p>
+          <ul id="roster" class="roster"></ul>
+          <p id="empty-roster" class="empty">Your roster is empty. Add a unit to get started.</p>
+          <button id="clear-roster" type="button" class="secondary">Clear army</button>
+        </div>
+      </div>
+      <p class="note">Profiles show models, Move (inches), Attacks per model, Hit target, Save target and Wounds per model. The listed points are for the whole unit.</p>
+    </section>
+
+    <section id="rules" aria-labelledby="rules-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">02 / Play</p><h2 id="rules-title">Core rules</h2></div>
+        <p>All rolls use a six-sided die (D6). Agree on a points limit, activation mode and mission before the battle.</p>
+      </div>
+      <div class="cards">
+        <article class="card"><span class="number">01</span><h3>Set up</h3><p>Each player builds an army up to the agreed points limit. Choose a battlefield and mission below. Roll off: the higher roll chooses a deployment zone and deploys their whole army first; the other player deploys second and takes the first activation. Re-roll ties.</p></article>
+        <article class="card"><span class="number">02</span><h3>Choose activation</h3><p><strong>Alternating:</strong> Players take turns activating one unactivated unit. If one player runs out, the other activates their remaining units.</p><p><strong>Side by side:</strong> The first player activates all their units, then the other player activates all theirs. Alternate the first player each round in either mode.</p></article>
+        <article class="card"><span class="number">03</span><h3>Activate a unit</h3><p>Each unit activates once per round. Move each model up to its Move in inches, keeping every model within 2&quot; of another model in its unit. Then either shoot one visible enemy unit within 24&quot; or fight one enemy unit within 1&quot;. Each model must be in range to attack. Units may move into or out of contact freely.</p></article>
+        <article class="card"><span class="number">04</span><h3>Attack &amp; defend</h3><p>Roll one D6 per attacking model's Attacks. Each roll at or above its Hit score is a hit. For each hit, the defender rolls a D6: a roll at or above their Save prevents it; otherwise it deals one wound. A natural 1 always fails and a natural 6 always succeeds.</p></article>
+        <article class="card"><span class="number">05</span><h3>Take casualties</h3><p>Apply wounds to one model in the target unit at a time; remove it when it has taken its Wounds. Keep any wounds on a surviving model for later attacks. The defender chooses which model takes wounds and is removed.</p></article>
+        <article class="card"><span class="number">06</span><h3>End the battle</h3><p>Play four rounds, then compare mission points. The higher score wins; a tie is a draw. If an army is eliminated, continue scoring with the remaining army until the end of round four.</p></article>
+      </div>
+      <div class="callout"><strong>Terrain made simple.</strong> Agree which terrain blocks sight before the game. A model can see a target if an unobstructed straight line can be drawn between them. Measure range between the closest parts of the attacking and target models. Terrain does not otherwise affect movement or saves.</div>
+    </section>
+
+    <section id="missions" aria-labelledby="missions-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">03 / Deploy</p><h2 id="missions-title">Missions &amp; battlefields</h2></div>
+        <p>Use a roughly 36&quot; × 36&quot; table. Place terrain by agreement, leaving room for both armies to move.</p>
+      </div>
+      <div class="split">
+        <div><h3>Pick a battlefield</h3>
+          <article class="feature"><h4>Opposing lines</h4><p>Players deploy wholly within 6&quot; of opposite table edges. Place one objective in the centre and one halfway between the centre and each deployment edge.</p></article>
+          <article class="feature"><h4>Corner clash</h4><p>Players deploy wholly within 9&quot; of opposite corners. Place one objective in the centre and one in each of the other two corners, 9&quot; from both adjacent edges.</p></article>
+        </div>
+        <div><h3>Pick a mission</h3>
+          <article class="feature"><h4>Hold the ground</h4><p>At the end of each round, score 1 point for each objective you control. A player controls an objective if they have more models within 3&quot; of its marker than their opponent. Ties are uncontrolled.</p></article>
+          <article class="feature"><h4>Break their line</h4><p>At the end of each round, score 1 point if you have any models wholly in the enemy deployment zone. Also score 1 point each time an enemy unit is destroyed. Objectives are not used in this mission.</p></article>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap">CORE COMMAND <span> / </span> A simple starting point. Make it your own.</div></footer>
+</body>
+</html>

@@ -1,2 +1,17 @@
-# Core-Command
-mini agnostic app first wargaming
+# Core Command
+
+A miniature-agnostic army builder and a simple D6 tabletop wargame. Build a force from infantry, vehicles and characters, choose an activation style, and play a mission on one of two battlefield layouts. Army lists are saved in the current browser on the current device.
+
+## Run locally
+
+Serve the repository as static files, for example:
+
+```sh
+python3 -m http.server 8000
+```
+
+Open <http://localhost:8000>. No installation or build is required. Run the army-builder tests with `npm test` (Node.js 18 or newer).
+
+## Publish
+
+In the repository's **Settings → Pages**, set the source to **GitHub Actions**. The Pages workflow publishes the static site on pushes to `main`, and can also be run manually from the Actions tab. All site paths are relative so it also works at a GitHub Pages project URL.
