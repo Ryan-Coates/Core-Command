@@ -1,6 +1,73 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { units, profileFor, modelsFor, pointsFor, totalPoints, describeProfile, readSavedArmy, readSavedArmies, formatArmy, armySheet } from '../army.js';
+import { units, bases, upgrades, weapons, upgradeRange, profileFor, modelsFor, pointsFor, totalPoints, describeProfile, readSavedArmy, readSavedArmies, formatArmy, armySheet } from '../army.js';
+
+function custom(base, overrides = {}) {
+  return {
+    base, models: bases[base].models,
+    stats: Object.fromEntries(Object.keys(upgrades).map(stat => [stat, bases[base][stat]])),
+    ranged: 'none', melee: 'claws', name: '',
+    ...overrides
+  };
+}
+
+test('all customizable bases have valid profiles, limits and suitable weapons', () => {
+  assert.deepEqual(Object.keys(bases), ['infantry', 'character', 'lightVehicle', 'heavyVehicle', 'walker', 'beast', 'monster', 'monsterCharacter']);
+  for (const [id, base] of Object.entries(bases)) {
+    const entry = custom(id);
+    assert.equal(pointsFor(entry), base.points * base.models);
+    assert.equal(profileFor(entry).melee.strength, base.strength);
+    assert.equal(profileFor(entry).melee.attacks, base.attacks);
+    for (const stat of Object.keys(upgrades)) {
+      const [min, max] = upgradeRange(base, stat);
+      for (const value of [min, max]) {
+        const upgraded = custom(id, { stats: { ...entry.stats, [stat]: value } });
+        assert.equal(pointsFor(upgraded), (base.points + Math.abs(value - base[stat]) * upgrades[stat].cost) * base.models);
+      }
+      for (const value of [min - 1, max + 1, 1.5, '3']) {
+        assert.equal(profileFor(custom(id, { stats: { ...entry.stats, [stat]: value } })), null);
+      }
+    }
+    for (const slot of ['ranged', 'melee']) {
+      for (const [weaponId, weapon] of Object.entries(weapons).filter(([, weapon]) => weapon.slot === slot)) {
+        const equipped = custom(id, { [slot]: weaponId });
+        assert.equal(profileFor(equipped) !== null, weapon.groups.includes(base.weapons));
+      }
+    }
+  }
+});
+
+test('custom upgrades and weapons scale per model and are shown on the sheet', () => {
+  const entry = custom('infantry', { ranged: 'rifle', melee: 'blade' });
+  entry.stats.toughness = 4;
+  entry.stats.strength = 4;
+  entry.stats.attacks = 2;
+  assert.equal(pointsFor(entry), 5 * (4 + 2 + 3 + 3 + 2 + 2));
+  assert.equal(profileFor(entry).melee.strength, 5);
+  assert.equal(profileFor(entry).melee.attacks, 2);
+  const sheet = armySheet({ name: 'Test', limit: 500, roster: [entry, custom('lightVehicle', { ranged: 'cannon' })] });
+  assert.match(sheet, /Ranged: Rifle/);
+  assert.match(sheet, /Melee: Power blade/);
+  assert.match(sheet, /Initiative<\/th><th>Leadership/);
+  assert.match(sheet, /53 pts/);
+  assert.match(armySheet({ name: 'Test', limit: 500, roster: [custom('beast')] }), /colspan="6">None/);
+});
+
+test('validates and restores customized entries without accepting invalid equipment or stats', () => {
+  const entry = custom('beast', { models: 3, name: 'Pack' });
+  const saved = readSavedArmy(JSON.stringify({ roster: [
+    entry,
+    custom('infantry', { ranged: 'cannon' }),
+    custom('infantry', { melee: 'none' }),
+    custom('infantry', { models: 21 }),
+    custom('character', { models: 2 }),
+    custom('infantry', { stats: {} }),
+    custom('infantry', { stats: { ...entry.stats, unexpected: 1 } })
+  ], limit: 500 }));
+  assert.deepEqual(saved.roster, [entry]);
+  assert.equal(pointsFor(entry), 21);
+  assert.deepEqual(readSavedArmies(JSON.stringify({ armies: [{ name: 'Pack', ...saved }], active: 0 })).armies[0].roster, [entry]);
+});
 
 test('every base unit offers three complete upgrade profiles', () => {
   assert.deepEqual(Object.keys(units), ['infantry', 'vehicle', 'character']);

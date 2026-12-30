@@ -27,7 +27,7 @@
     <section id="builder" aria-labelledby="builder-title">
       <div class="section-heading">
         <div><p class="eyebrow">01 / Muster</p><h2 id="builder-title">Build your force</h2></div>
-        <p>Choose a base unit and an upgrade. Names and models are yours to imagine.</p>
+        <p>Choose a base, improve its characteristics and equip it to represent your miniatures.</p>
       </div>
       <div class="builder-grid">
         <div class="panel">
@@ -35,10 +35,13 @@
           <form id="unit-form">
             <label for="unit-type">Base unit</label>
             <select id="unit-type"></select>
-            <label for="unit-tier">Upgrade</label>
-            <select id="unit-tier"></select>
             <label for="unit-models" id="models-label">Squad size</label>
             <input id="unit-models" type="number" min="3" max="20" step="1" value="5">
+            <div id="unit-stats"></div>
+            <label for="unit-ranged">Ranged weapon</label>
+            <select id="unit-ranged"></select>
+            <label for="unit-melee">Melee weapon</label>
+            <select id="unit-melee"></select>
             <label for="unit-name">Unit name <span class="muted">(optional)</span></label>
             <input id="unit-name" maxlength="60" placeholder="e.g. 1st Star Guard">
             <div id="unit-preview" class="preview" aria-live="polite"></div>
@@ -70,7 +73,7 @@
           <button id="clear-roster" type="button" class="secondary">Clear army</button>
         </div>
       </div>
-      <p class="note">Infantry squads contain 3–20 models; their cost scales per model from the five-model tier price. Vehicles and characters are single models. Attacks and wounds are per model; ranges and Move are in inches.</p>
+      <p class="note">Infantry and beasts form squads of 3–20; other bases are single models. Each model in a unit has the same characteristics and weapons; use separate units for different loadouts. Base, upgrades and weapons are priced per model. Values are starting points for playtesting, not a guarantee of balance. Attacks and wounds are per model; ranges and Move are in inches. Previously saved tier units retain their original profiles and costs.</p>
     </section>
 
     <section id="army-view" aria-labelledby="army-view-title">
@@ -90,14 +93,15 @@
         <article class="card"><span class="number">01</span><h3>Set up</h3><p>Each player builds an army up to the agreed points limit. Choose a battlefield and mission below. Roll off: the higher roll chooses a deployment zone and deploys their whole army first; the other player deploys second and takes the first activation. Re-roll ties.</p></article>
         <article class="card"><span class="number">02</span><h3>Choose activation</h3><p><strong>Alternating:</strong> Players take turns activating one unactivated unit. If one player runs out, the other activates their remaining units.</p><p><strong>Side by side:</strong> The first player activates all their units, then the other player activates all theirs. Alternate the first player each round in either mode.</p></article>
         <article class="card"><span class="number">03</span><h3>Activate a unit</h3><p>Each unit activates once per round. Move each model up to its Move in inches, keeping every model within 2&quot; of another model in its unit (a lone model is coherent). Models cannot overlap, and a normal move cannot end in base-to-base contact with an enemy. Then shoot, charge or do neither. A unit may use its normal move to leave base contact, but cannot then charge in that activation.</p></article>
-        <article class="card"><span class="number">04</span><h3>Attack &amp; defend</h3><p>To shoot, choose an enemy unit; each shooting model must see a model in that unit within its ranged profile's range. A unit in base contact with an enemy cannot shoot. For each attacking model roll its weapon's Attacks in D6. Each roll at or above its Hit score is a hit. Roll a D6 for each hit, comparing the weapon's Strength (S) with the target's Toughness (T) to wound:</p>
+        <article class="card"><span class="number">04</span><h3>Attack &amp; defend</h3><p>To shoot, choose an enemy unit; each shooting model must have a ranged weapon and see a model in that unit within its ranged profile's range. A unit in base contact with an enemy cannot shoot. For each attacking model roll its weapon's Attacks in D6. Each roll at or above its Hit score is a hit. Roll a D6 for each hit, comparing the weapon's Strength (S) with the target's Toughness (T) to wound:</p>
           <ul><li>S at least double T: 2+</li><li>S higher than T, but less than double: 3+</li><li>S equal to T: 4+</li><li>S lower than T, but more than half: 5+</li><li>S half of T or less: 6+</li></ul>
           <p>For hit and wound rolls, a natural 1 always fails and a natural 6 always succeeds.</p></article>
         <article class="card"><span class="number">05</span><h3>Save &amp; take casualties</h3><p>The defender rolls a D6 for each wound. Armour Penetration (AP) worsens their Save: AP -1 turns a 4+ save into a 5+. A natural 1 always fails; a save worse than 6+ cannot be made.</p><p>Each failed save deals the weapon's Damage to one model; remove it when it has lost all its Wounds. Excess damage from that attack is lost. Keep damage on a surviving model and assign further attacks to it first. Otherwise, the defender chooses the model.</p></article>
         <article class="card"><span class="number">06</span><h3>End the battle</h3><p>Play four rounds, then compare mission points. The higher score wins; a tie is a draw. If an army is eliminated, continue scoring with the remaining army until the end of round four.</p></article>
       </div>
       <div class="callout"><strong>Charge.</strong> After moving, a unit may charge one enemy unit within 12&quot; instead of shooting. Roll 2D6: each charging model may move up to that many inches, staying coherent. At least one model must reach base-to-base contact with the target. If none can, the charge fails and the unit does not make the charge move.</div>
-      <div class="callout"><strong>Assault.</strong> Units can fight only while in base-to-base contact. After a successful charge, or instead of shooting if already in contact, the attacking unit fights first. Its models within melee range of the target attack with their melee profile; visibility is not required. Resolve all attacks and casualties. The attacked unit's surviving models within melee range may then retaliate, even if their unit has already activated; this does not use its activation. There are no further counterattacks.</div>
+      <div class="callout"><strong>Assault.</strong> Units can fight only while in base-to-base contact. After a successful charge, or instead of shooting if already in contact, compare the units' Initiative: the higher fights first; on a tie the active unit fights first. Models within melee range of the target attack with their melee profile; visibility is not required. Resolve attacks and casualties before the other unit's surviving models fight back, even if it has already activated; this does not use its activation. There are no further counterattacks. Legacy tier units have Initiative 3.</div>
+      <div class="callout"><strong>Leadership.</strong> At the end of each round, each unit that started with more than one model, lost at least one model that round, and is now below half its starting size takes a leadership test. Roll a D6 and add its Leadership; on 7 or more it passes. Otherwise remove one model as a casualty. Legacy tier units have Leadership 2. Single-model units never take this test.</div>
       <div class="callout"><strong>Terrain made simple.</strong> Agree which terrain blocks sight before the game. A model can see a target if an unobstructed straight line can be drawn between them. Measure range between the closest parts of the attacking and target models. Terrain does not otherwise affect movement or saves.</div>
     </section>
 

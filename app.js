@@ -1,8 +1,10 @@
-import { units, profileFor, modelsFor, pointsFor, totalPoints, describeProfile, readSavedArmies, formatArmy, armySheet, sheetStyles, unitIcons } from './army.js';
+import { units, bases, upgrades, weapons, upgradeRange, profileFor, modelsFor, pointsFor, totalPoints, describeProfile, readSavedArmies, formatArmy, armySheet, sheetStyles, unitIcons } from './army.js';
 
 const type = document.querySelector('#unit-type');
-const tier = document.querySelector('#unit-tier');
 const models = document.querySelector('#unit-models');
+const stats = document.querySelector('#unit-stats');
+const ranged = document.querySelector('#unit-ranged');
+const melee = document.querySelector('#unit-melee');
 const name = document.querySelector('#unit-name');
 const limit = document.querySelector('#points-limit');
 const rosterList = document.querySelector('#roster');
@@ -27,24 +29,47 @@ try {
 
 const currentArmy = () => state.armies[state.active];
 
-for (const [key, unit] of Object.entries(units)) {
-  type.add(new Option(unit.name, key));
+for (const [key, base] of Object.entries(bases)) {
+  type.add(new Option(`${base.name} — ${base.points} pts/model`, key));
 }
 
-function updateTiers() {
-  tier.replaceChildren(...units[type.value].tiers.map((profile, index) =>
-    new Option(`${profile.name} — ${profile.points} pts`, index)
-  ));
-  models.hidden = type.value !== 'infantry';
+function updateBase() {
+  const base = bases[type.value];
+  models.hidden = base.maxModels === 1;
   models.disabled = models.hidden;
   document.querySelector('#models-label').hidden = models.hidden;
+  models.max = base.maxModels;
+  models.value = base.models;
+  stats.replaceChildren();
+  for (const [stat, rule] of Object.entries(upgrades)) {
+    const label = document.createElement('label');
+    const select = document.createElement('select');
+    const [min, max] = upgradeRange(base, stat);
+    label.textContent = `${rule.name} (+${rule.cost} pts per improvement/model)`;
+    select.id = `stat-${stat}`;
+    label.htmlFor = select.id;
+    for (let value = min; value <= max; value++) {
+      select.add(new Option(`${value}${stat === 'hit' || stat === 'save' ? '+' : ''}${value === base[stat] ? ' (base)' : ''}`, value));
+    }
+    select.value = String(base[stat]);
+    stats.append(label, select);
+  }
+  for (const [slot, select] of [['ranged', ranged], ['melee', melee]]) {
+    select.replaceChildren(...Object.entries(weapons)
+      .filter(([, weapon]) => weapon.slot === slot && weapon.groups.includes(base.weapons))
+      .map(([id, weapon]) => new Option(`${weapon.name} — ${weapon.points} pts/model`, id)));
+  }
   updatePreview();
 }
 
 function selectedEntry() {
-  const entry = { type: type.value, tier: Number(tier.value) };
-  if (entry.type === 'infantry') entry.models = Number(models.value);
-  return entry;
+  return {
+    base: type.value,
+    models: Number(models.value),
+    stats: Object.fromEntries(Object.keys(upgrades).map(stat => [stat, Number(document.querySelector(`#stat-${stat}`).value)])),
+    ranged: ranged.value,
+    melee: melee.value
+  };
 }
 
 function updatePreview() {
@@ -52,7 +77,7 @@ function updatePreview() {
   const profile = profileFor(entry);
   const count = modelsFor(entry);
   document.querySelector('#unit-preview').textContent = count === null
-    ? 'Choose a squad size from 3 to 20 models.'
+    ? 'Choose a valid profile and squad size.'
     : `${describeProfile(profile, count)} · ${pointsFor(entry)} pts`;
 }
 
@@ -77,7 +102,7 @@ function render() {
     const description = document.createElement('p');
     const remove = document.createElement('button');
     heading.textContent = entry.name || profile.name;
-    description.textContent = `${units[entry.type].name} / ${profile.name} · ${pointsFor(entry)} pts`;
+    description.textContent = `${entry.base ? bases[entry.base].name : `${units[entry.type].name} / ${profile.name}`} · ${pointsFor(entry)} pts`;
     remove.type = 'button';
     remove.className = 'remove';
     remove.textContent = 'Remove';
@@ -87,7 +112,8 @@ function render() {
       render();
     });
     details.append(heading, description);
-    item.innerHTML = unitIcons[entry.type];
+    const icon = entry.base ? (entry.base === 'infantry' || entry.base === 'beast' ? 'infantry' : entry.base === 'character' || entry.base === 'monsterCharacter' ? 'character' : 'vehicle') : entry.type;
+    item.innerHTML = unitIcons[icon];
     item.append(details, remove);
     rosterList.append(item);
   });
@@ -105,8 +131,10 @@ function loadArmy() {
   render();
 }
 
-type.addEventListener('change', updateTiers);
-tier.addEventListener('change', updatePreview);
+type.addEventListener('change', updateBase);
+stats.addEventListener('change', updatePreview);
+ranged.addEventListener('change', updatePreview);
+melee.addEventListener('change', updatePreview);
 models.addEventListener('input', updatePreview);
 limit.addEventListener('input', render);
 armyName.addEventListener('input', () => {
@@ -151,5 +179,5 @@ document.querySelector('#clear-roster').addEventListener('click', () => {
   render();
 });
 
-updateTiers();
+updateBase();
 loadArmy();

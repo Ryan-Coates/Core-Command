@@ -43,7 +43,81 @@ export const units = {
   }
 };
 
+// Points are per model and are starting values for playtesting.
+export const bases = {
+  infantry: { name: 'Infantry', models: 5, maxModels: 20, points: 4, strength: 3, toughness: 3, attacks: 1, move: 5, initiative: 3, leadership: 1, hit: 4, save: 6, wounds: 1, weapons: 'small' },
+  character: { name: 'Character', models: 1, maxModels: 1, points: 10, strength: 3, toughness: 3, attacks: 1, move: 5, initiative: 3, leadership: 3, hit: 4, save: 6, wounds: 2, weapons: 'small' },
+  lightVehicle: { name: 'Light vehicle', models: 1, maxModels: 1, points: 35, strength: 6, toughness: 6, attacks: 1, move: 10, initiative: 2, leadership: 2, hit: 4, save: 4, wounds: 4, weapons: 'heavy' },
+  heavyVehicle: { name: 'Heavy vehicle', models: 1, maxModels: 1, points: 60, strength: 6, toughness: 8, attacks: 1, move: 8, initiative: 2, leadership: 2, hit: 4, save: 3, wounds: 6, weapons: 'heavy' },
+  walker: { name: 'Walker', models: 1, maxModels: 1, points: 30, strength: 5, toughness: 5, attacks: 1, move: 5, initiative: 2, leadership: 2, hit: 4, save: 4, wounds: 4, weapons: 'heavy' },
+  beast: { name: 'Beast', models: 5, maxModels: 20, points: 7, strength: 4, toughness: 4, attacks: 2, move: 8, initiative: 3, leadership: 1, hit: 4, save: 6, wounds: 1, weapons: 'beast' },
+  monster: { name: 'Monster', models: 1, maxModels: 1, points: 45, strength: 6, toughness: 6, attacks: 3, move: 7, initiative: 2, leadership: 2, hit: 4, save: 5, wounds: 5, weapons: 'monster' },
+  monsterCharacter: { name: 'Monster character', models: 1, maxModels: 1, points: 60, strength: 6, toughness: 6, attacks: 3, move: 7, initiative: 3, leadership: 3, hit: 3, save: 5, wounds: 6, weapons: 'monster' }
+};
+
+// Upgrades are bought per model; hit and save improve as their target number falls.
+export const upgrades = {
+  strength: { name: 'Strength', cost: 2, increase: 3, cap: 10 },
+  toughness: { name: 'Toughness', cost: 3, increase: 3, cap: 10 },
+  attacks: { name: 'Attacks', cost: 2, increase: 3, cap: 6 },
+  move: { name: 'Move', cost: 1, increase: 4, cap: 14 },
+  initiative: { name: 'Initiative', cost: 1, increase: 3, cap: 6 },
+  leadership: { name: 'Leadership', cost: 1, increase: 3, cap: 6 },
+  hit: { name: 'Hit', cost: 3, increase: 0, cap: 2 },
+  save: { name: 'Save', cost: 3, increase: 0, cap: 2 },
+  wounds: { name: 'Wounds', cost: 4, increase: 3, cap: 10 }
+};
+
+export const weapons = {
+  none: { name: 'None', slot: 'ranged', groups: ['small', 'heavy', 'beast', 'monster'], points: 0, range: 0, attacks: 0, strength: 0, ap: 0, damage: 0 },
+  pistol: { name: 'Pistol', slot: 'ranged', groups: ['small'], points: 1, range: 12, attacks: 1, strength: 3, ap: 0, damage: 1 },
+  rifle: { name: 'Rifle', slot: 'ranged', groups: ['small'], points: 2, range: 24, attacks: 1, strength: 4, ap: 0, damage: 1 },
+  assaultGun: { name: 'Assault gun', slot: 'ranged', groups: ['small'], points: 4, range: 18, attacks: 2, strength: 4, ap: -1, damage: 1 },
+  plasma: { name: 'Plasma gun', slot: 'ranged', groups: ['small'], points: 6, range: 24, attacks: 1, strength: 7, ap: -2, damage: 2 },
+  heavyGun: { name: 'Heavy gun', slot: 'ranged', groups: ['heavy', 'monster'], points: 10, range: 30, attacks: 3, strength: 5, ap: -1, damage: 1 },
+  cannon: { name: 'Cannon', slot: 'ranged', groups: ['heavy', 'monster'], points: 18, range: 36, attacks: 2, strength: 8, ap: -2, damage: 3 },
+  torrent: { name: 'Torrent weapon', slot: 'ranged', groups: ['heavy', 'monster'], points: 12, range: 12, attacks: 4, strength: 5, ap: 0, damage: 1 },
+  claws: { name: 'Basic weapon / claws', slot: 'melee', groups: ['small', 'heavy', 'beast', 'monster'], points: 0, range: 1, ap: 0, damage: 1, bonus: 0 },
+  blade: { name: 'Power blade', slot: 'melee', groups: ['small', 'beast'], points: 3, range: 1, ap: -1, damage: 1, bonus: 1 },
+  fist: { name: 'Crushing weapon', slot: 'melee', groups: ['small', 'heavy', 'beast', 'monster'], points: 6, range: 1, ap: -2, damage: 2, bonus: 2 },
+  talons: { name: 'Heavy talons', slot: 'melee', groups: ['heavy', 'monster'], points: 9, range: 1, ap: -2, damage: 3, bonus: 1 }
+};
+
+export function upgradeRange(base, stat) {
+  const rule = upgrades[stat];
+  if (stat === 'hit' || stat === 'save') return [rule.cap, base[stat]];
+  return [base[stat], Math.min(rule.cap, base[stat] + rule.increase)];
+}
+
+function customProfile(entry) {
+  if (!Object.hasOwn(bases, entry.base) || !entry.stats || typeof entry.stats !== 'object' || Array.isArray(entry.stats)) return null;
+  const base = bases[entry.base];
+  if (Object.keys(entry.stats).some(stat => !Object.hasOwn(upgrades, stat))) return null;
+  let cost = base.points;
+  const stats = {};
+  for (const [stat, rule] of Object.entries(upgrades)) {
+    const value = entry.stats[stat];
+    const [min, max] = upgradeRange(base, stat);
+    if (!Number.isInteger(value) || value < min || value > max) return null;
+    stats[stat] = value;
+    cost += Math.abs(value - base[stat]) * rule.cost;
+  }
+  const selected = {};
+  for (const slot of ['ranged', 'melee']) {
+    const id = entry[slot];
+    if (typeof id !== 'string' || !Object.hasOwn(weapons, id)) return null;
+    const weapon = weapons[id];
+    if (weapon.slot !== slot || !weapon.groups.includes(base.weapons)) return null;
+    cost += weapon.points;
+    selected[slot] = { ...weapon };
+  }
+  selected.melee.attacks = stats.attacks;
+  selected.melee.strength = stats.strength + selected.melee.bonus;
+  return { ...base, ...stats, ...selected, points: cost };
+}
+
 export function profileFor(entry) {
+  if (entry && Object.hasOwn(entry, 'base')) return customProfile(entry);
   if (!entry || !Object.hasOwn(units, entry.type) || !Number.isInteger(entry.tier)) return null;
   return units[entry.type].tiers[entry.tier] ?? null;
 }
@@ -52,6 +126,9 @@ export function modelsFor(entry) {
   const profile = profileFor(entry);
   if (!profile) return null;
   if (entry.models === undefined) return profile.models;
+  if (Object.hasOwn(entry, 'base')) {
+    return Number.isInteger(entry.models) && entry.models >= (profile.maxModels > 1 ? 3 : 1) && entry.models <= profile.maxModels ? entry.models : null;
+  }
   if (entry.type === 'infantry' && Number.isInteger(entry.models) && entry.models >= 3 && entry.models <= 20) return entry.models;
   return null;
 }
@@ -59,7 +136,7 @@ export function modelsFor(entry) {
 export function pointsFor(entry) {
   const profile = profileFor(entry);
   const models = modelsFor(entry);
-  return profile && models !== null ? profile.points * models / profile.models : 0;
+  return profile && models !== null ? profile.points * models / (Object.hasOwn(entry, 'base') ? 1 : profile.models) : 0;
 }
 
 export function totalPoints(roster) {
@@ -67,11 +144,13 @@ export function totalPoints(roster) {
 }
 
 function describeWeapon({ range, attacks, strength, ap, damage }) {
+  if (!attacks) return 'None';
   return `${range}", ${attacks} attacks, Strength ${strength}, AP ${ap}, ${damage} damage`;
 }
 
 export function describeProfile(profile, models = profile.models) {
-  return `${models} model${models === 1 ? '' : 's'} · Move ${profile.move}" · Hit ${profile.hit}+ · Toughness ${profile.toughness} · Save ${profile.save}+ · Wounds ${profile.wounds} · Ranged ${describeWeapon(profile.ranged)} · Melee ${describeWeapon(profile.melee)}`;
+  const extra = profile.initiative === undefined ? '' : ` · Strength ${profile.strength} · Attacks ${profile.attacks} · Initiative ${profile.initiative} · Leadership ${profile.leadership}`;
+  return `${models} model${models === 1 ? '' : 's'} · Move ${profile.move}" · Hit ${profile.hit}+ · Toughness ${profile.toughness} · Save ${profile.save}+ · Wounds ${profile.wounds}${extra} · Ranged ${describeWeapon(profile.ranged)} · Melee ${describeWeapon(profile.melee)}`;
 }
 
 export function readSavedArmy(raw) {
@@ -144,14 +223,20 @@ function escapeHtml(text) {
 }
 
 function weaponRow(label, weapon, hit) {
+  if (!weapon.attacks) return `<tr><th scope="row">${label}</th><td colspan="6">None</td></tr>`;
+  if (weapon.name) label += `: ${weapon.name}`;
   return `<tr><th scope="row">${label}</th><td>${weapon.range}"</td><td>${weapon.attacks}</td><td>${hit}+</td><td>${weapon.strength}</td><td>${weapon.ap}</td><td${weapon.damage > 1 ? ' class="multi"' : ''}>${weapon.damage}</td></tr>`;
 }
 
 function unitCard(entry) {
   const profile = profileFor(entry);
+  const typeName = entry.base ? bases[entry.base].name : units[entry.type].name;
+  const icon = entry.base ? (entry.base === 'infantry' || entry.base === 'beast' ? 'infantry' : entry.base === 'character' || entry.base === 'monsterCharacter' ? 'character' : 'vehicle') : entry.type;
+  const extraStats = entry.base ? `<table aria-label="Additional characteristics"><thead><tr><th>Strength</th><th>Attacks</th><th>Initiative</th><th>Leadership</th></tr></thead><tbody><tr><td>${profile.strength}</td><td>${profile.attacks}</td><td>${profile.initiative}</td><td>${profile.leadership}</td></tr></tbody></table>` : '';
   return `<article class="unit-card">
-<div class="unit-title">${unitIcons[entry.type]}<div><h4>${escapeHtml(entry.name || profile.name)}</h4><p>${units[entry.type].name} / ${profile.name}</p></div><strong class="unit-points">${pointsFor(entry)} pts</strong></div>
+<div class="unit-title">${unitIcons[icon]}<div><h4>${escapeHtml(entry.name || profile.name)}</h4><p>${typeName}${entry.base ? '' : ` / ${profile.name}`}</p></div><strong class="unit-points">${pointsFor(entry)} pts</strong></div>
 <table aria-label="Unit profile"><thead><tr><th>Models</th><th>Move</th><th>Toughness</th><th>Save</th><th>Wounds</th></tr></thead><tbody><tr><td>${modelsFor(entry)}</td><td>${profile.move}"</td><td>${profile.toughness}</td><td>${profile.save}+</td><td>${profile.wounds}</td></tr></tbody></table>
+${extraStats}
 <table aria-label="Weapon profiles"><thead><tr><th>Weapon</th><th>Range</th><th>Attacks</th><th>Hit</th><th>Str</th><th>AP</th><th>Dmg</th></tr></thead><tbody>${weaponRow('Ranged', profile.ranged, profile.hit)}${weaponRow('Melee', profile.melee, profile.hit)}</tbody></table>
 </article>`;
 }
