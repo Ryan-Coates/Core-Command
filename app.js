@@ -1,10 +1,16 @@
-import { units, bases, upgrades, weapons, upgradeRange, profileFor, modelsFor, pointsFor, totalPoints, describeProfile, readSavedArmies, formatArmy, armySheet, sheetStyles, unitIcons } from './army.js';
+import { units, bases, upgrades, weapons, upgradeRange, durabilityPoints, strengthLabel, profileFor, modelsFor, pointsFor, totalPoints, describeProfile, readSavedArmies, formatArmy, armySheet, sheetStyles, unitIcons } from './army.js';
 
 const type = document.querySelector('#unit-type');
 const models = document.querySelector('#unit-models');
 const stats = document.querySelector('#unit-stats');
 const ranged = document.querySelector('#unit-ranged');
 const melee = document.querySelector('#unit-melee');
+const rangedExtra = document.querySelector('#unit-ranged-extra');
+const meleeExtra = document.querySelector('#unit-melee-extra');
+const weaponSelects = [
+  ['ranged', ranged, false], ['ranged', rangedExtra, true],
+  ['melee', melee, false], ['melee', meleeExtra, true]
+];
 const name = document.querySelector('#unit-name');
 const limit = document.querySelector('#points-limit');
 const rosterList = document.querySelector('#roster');
@@ -15,6 +21,10 @@ const armySelect = document.querySelector('#army-select');
 const armyName = document.querySelector('#army-name');
 const sheet = document.querySelector('#army-sheet');
 const storageKey = 'core-command-armies';
+const individual = document.querySelector('#individual-weapons');
+const loadouts = document.querySelector('#model-loadouts');
+let editIndex = null;
+let legacyEntry = null;
 
 const style = document.createElement('style');
 style.textContent = sheetStyles;
@@ -30,7 +40,61 @@ try {
 const currentArmy = () => state.armies[state.active];
 
 for (const [key, base] of Object.entries(bases)) {
-  type.add(new Option(`${base.name} — ${base.points} pts/model`, key));
+  type.add(new Option(`${base.name} — ${base.points + (base.weapons === 'heavy' ? durabilityPoints(base) : 0)} pts/model`, key));
+}
+
+function weaponOptions(slot, extra = false) {
+  const options = Object.entries(weapons)
+    .filter(([id, weapon]) => weapon.slot === slot && weapon.groups.includes(bases[type.value].weapons) && (!extra || id !== 'none'))
+    .map(([id, weapon]) => new Option(`${weapon.name}${id === 'none' ? '' : ` (${strengthLabel(weapon)})`} — ${weapon.points} pts/model`, id));
+  return extra ? [new Option('No second weapon', ''), ...options] : options;
+}
+
+function weaponChoice(first, second) {
+  return second ? [first, second] : first;
+}
+
+function readLoadout(row) {
+  return Object.fromEntries(['ranged', 'melee'].map(slot => [slot, weaponChoice(
+    row.querySelector(`[data-slot="${slot}"]`).value,
+    row.querySelector(`[data-slot="${slot}Extra"]`).value
+  )]));
+}
+
+function setWeapons(select, extraSelect, choice) {
+  const ids = Array.isArray(choice) ? choice : [choice];
+  select.value = ids[0] === 'claws' ? 'basic' : ids[0];
+  extraSelect.value = ids[1] === 'claws' ? 'basic' : ids[1] || '';
+}
+
+function updateLoadouts(saved) {
+  const previous = saved || [...loadouts.children].map(readLoadout);
+  const count = Number(models.value);
+  loadouts.hidden = !individual.checked || !Number.isInteger(count) || count < 3 || count > bases[type.value].maxModels;
+  if (loadouts.hidden) return;
+  loadouts.replaceChildren();
+  for (let index = 0; index < count; index++) {
+    const row = document.createElement('fieldset');
+    const legend = document.createElement('legend');
+    legend.textContent = `Model ${index + 1}`;
+    row.append(legend);
+    for (const [slot, defaultSelect, extra] of weaponSelects) {
+      const label = document.createElement('label');
+      const select = document.createElement('select');
+      const key = `${slot}${extra ? 'Extra' : ''}`;
+      label.textContent = `${slot === 'ranged' ? 'Ranged' : 'Melee'} weapon ${extra ? '2 (optional)' : '1'}`;
+      select.id = `model-${index}-${key}`;
+      select.dataset.slot = key;
+      label.htmlFor = select.id;
+      select.replaceChildren(...weaponOptions(slot, extra));
+      const choice = previous[index]?.[slot];
+      const ids = Array.isArray(choice) ? choice : [choice];
+      const value = choice === undefined ? defaultSelect.value : ids[extra ? 1 : 0] || '';
+      select.value = value === 'claws' ? 'basic' : value;
+      row.append(label, select);
+    }
+    loadouts.append(row);
+  }
 }
 
 function updateBase() {
@@ -45,7 +109,8 @@ function updateBase() {
     const label = document.createElement('label');
     const select = document.createElement('select');
     const [min, max] = upgradeRange(base, stat);
-    label.textContent = `${rule.name} (+${rule.cost} pts per improvement/model)`;
+    const premium = base.weapons === 'heavy' && ['wounds', 'toughness', 'save'].includes(stat) ? ', plus durability premium' : '';
+    label.textContent = `${rule.name} (+${rule.cost} pts per improvement/model${premium})`;
     select.id = `stat-${stat}`;
     label.htmlFor = select.id;
     for (let value = min; value <= max; value++) {
@@ -54,21 +119,25 @@ function updateBase() {
     select.value = String(base[stat]);
     stats.append(label, select);
   }
-  for (const [slot, select] of [['ranged', ranged], ['melee', melee]]) {
-    select.replaceChildren(...Object.entries(weapons)
-      .filter(([, weapon]) => weapon.slot === slot && weapon.groups.includes(base.weapons))
-      .map(([id, weapon]) => new Option(`${weapon.name} — ${weapon.points} pts/model`, id)));
+  for (const [slot, select, extra] of weaponSelects) {
+    select.replaceChildren(...weaponOptions(slot, extra));
   }
+  individual.checked = false;
+  document.querySelector('#individual-options').hidden = base.maxModels === 1;
+  loadouts.replaceChildren();
+  updateLoadouts();
   updatePreview();
 }
 
 function selectedEntry() {
+  if (legacyEntry) return legacyEntry.type === 'infantry' ? { ...legacyEntry, models: Number(models.value) } : { ...legacyEntry };
   return {
     base: type.value,
     models: Number(models.value),
     stats: Object.fromEntries(Object.keys(upgrades).map(stat => [stat, Number(document.querySelector(`#stat-${stat}`).value)])),
-    ranged: ranged.value,
-    melee: melee.value
+    ranged: weaponChoice(ranged.value, rangedExtra.value),
+    melee: weaponChoice(melee.value, meleeExtra.value),
+    ...(individual.checked ? { loadouts: [...loadouts.children].map(readLoadout) } : {})
   };
 }
 
@@ -79,6 +148,57 @@ function updatePreview() {
   document.querySelector('#unit-preview').textContent = count === null
     ? 'Choose a valid profile and squad size.'
     : `${describeProfile(profile, count)} · ${pointsFor(entry)} pts`;
+}
+
+function resetEditor() {
+  editIndex = null;
+  legacyEntry = null;
+  name.value = '';
+  type.disabled = false;
+  stats.hidden = false;
+  document.querySelector('#shared-stats').hidden = false;
+  document.querySelector('#weapon-options').hidden = false;
+  document.querySelector('#legacy-note').hidden = true;
+  document.querySelector('#unit-form-title').textContent = 'Add a unit';
+  document.querySelector('#save-unit').textContent = 'Add to army';
+  document.querySelector('#cancel-edit').hidden = true;
+  updateBase();
+}
+
+function editUnit(index) {
+  resetEditor();
+  editIndex = index;
+  const entry = currentArmy().roster[index];
+  if (entry.base) {
+    type.value = entry.base;
+    updateBase();
+    models.value = modelsFor(entry);
+    for (const stat of Object.keys(upgrades)) document.querySelector(`#stat-${stat}`).value = entry.stats[stat];
+    const defaults = bases[entry.base].maxModels === 1 ? entry.loadouts?.[0] || entry : entry;
+    setWeapons(ranged, rangedExtra, defaults.ranged);
+    setWeapons(melee, meleeExtra, defaults.melee);
+    individual.checked = bases[entry.base].maxModels > 1 && entry.loadouts !== undefined;
+    updateLoadouts(entry.loadouts);
+  } else {
+    legacyEntry = entry;
+    type.disabled = true;
+    stats.hidden = true;
+    document.querySelector('#shared-stats').hidden = true;
+    document.querySelector('#weapon-options').hidden = true;
+    document.querySelector('#legacy-note').hidden = false;
+    models.hidden = entry.type !== 'infantry';
+    models.disabled = models.hidden;
+    document.querySelector('#models-label').hidden = models.hidden;
+    models.max = 20;
+    models.value = modelsFor(entry);
+  }
+  name.value = entry.name;
+  document.querySelector('#unit-form-title').textContent = 'Edit unit';
+  document.querySelector('#save-unit').textContent = 'Save changes';
+  document.querySelector('#cancel-edit').hidden = false;
+  updatePreview();
+  document.querySelector('#unit-form-title').scrollIntoView({ block: 'start' });
+  name.focus({ preventScroll: true });
 }
 
 function render() {
@@ -100,6 +220,7 @@ function render() {
     const details = document.createElement('div');
     const heading = document.createElement('strong');
     const description = document.createElement('p');
+    const edit = document.createElement('button');
     const remove = document.createElement('button');
     heading.textContent = entry.name || profile.name;
     description.textContent = `${entry.base ? bases[entry.base].name : `${units[entry.type].name} / ${profile.name}`} · ${pointsFor(entry)} pts`;
@@ -109,12 +230,19 @@ function render() {
     remove.setAttribute('aria-label', `Remove ${entry.name || profile.name}`);
     remove.addEventListener('click', () => {
       army.roster.splice(index, 1);
+      if (editIndex === index) resetEditor();
+      else if (editIndex !== null && editIndex > index) editIndex--;
       render();
     });
+    edit.type = 'button';
+    edit.className = 'remove';
+    edit.textContent = 'Edit';
+    edit.setAttribute('aria-label', `Edit ${entry.name || profile.name}`);
+    edit.addEventListener('click', () => editUnit(index));
     details.append(heading, description);
     const icon = entry.base ? (entry.base === 'infantry' || entry.base === 'beast' ? 'infantry' : entry.base === 'character' || entry.base === 'monsterCharacter' ? 'character' : 'vehicle') : entry.type;
     item.innerHTML = unitIcons[icon];
-    item.append(details, remove);
+    item.append(details, edit, remove);
     rosterList.append(item);
   });
   try {
@@ -126,6 +254,7 @@ function render() {
 }
 
 function loadArmy() {
+  resetEditor();
   armyName.value = currentArmy().name;
   limit.value = currentArmy().limit;
   render();
@@ -133,9 +262,22 @@ function loadArmy() {
 
 type.addEventListener('change', updateBase);
 stats.addEventListener('change', updatePreview);
-ranged.addEventListener('change', updatePreview);
-melee.addEventListener('change', updatePreview);
-models.addEventListener('input', updatePreview);
+for (const [slot, select, extra] of weaponSelects) {
+  select.addEventListener('change', () => {
+    for (const modelSelect of loadouts.querySelectorAll(`[data-slot="${slot}${extra ? 'Extra' : ''}"]`)) modelSelect.value = select.value;
+    updatePreview();
+  });
+}
+individual.addEventListener('change', () => {
+  updateLoadouts();
+  updatePreview();
+});
+loadouts.addEventListener('change', updatePreview);
+models.addEventListener('input', () => {
+  if (!legacyEntry) updateLoadouts();
+  updatePreview();
+});
+document.querySelector('#cancel-edit').addEventListener('click', resetEditor);
 limit.addEventListener('input', render);
 armyName.addEventListener('input', () => {
   currentArmy().name = armyName.value.trim() || 'Untitled army';
@@ -170,14 +312,16 @@ document.querySelector('#unit-form').addEventListener('submit', event => {
   event.preventDefault();
   const entry = selectedEntry();
   if (modelsFor(entry) === null) return;
-  currentArmy().roster.push({ ...entry, name: name.value.trim() });
-  name.value = '';
+  const saved = { ...entry, name: name.value.trim() };
+  if (editIndex === null) currentArmy().roster.push(saved);
+  else currentArmy().roster[editIndex] = saved;
+  resetEditor();
   render();
 });
 document.querySelector('#clear-roster').addEventListener('click', () => {
   currentArmy().roster = [];
+  resetEditor();
   render();
 });
 
-updateBase();
 loadArmy();
